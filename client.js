@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.5.4'
+      const UI_VERSION = '0.5.5'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return

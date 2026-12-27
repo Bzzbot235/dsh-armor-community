@@ -82,6 +82,8 @@ DSH_HOME="$HOME/.dsh" dsh plugin --profile web add /path/to/dsh-armor-community-
 | `DSH_ARMOR_UPDATE_REPO` | `Bzzbot235/dsh-armor-community` | 默认 GitHub 发布仓库 |
 | `DSH_ARMOR_UPDATE_INTERVAL_MS` | `21600000` | 自动更新检查间隔 |
 | `DSH_ARMOR_GITHUB_API` | `https://api.github.com` | 自建 GitHub API 地址 |
+| `DSH_ARMOR_GITHUB_WEB` | `https://github.com` | GitHub 网页地址 |
+| `DSH_ARMOR_UPDATE_TOKEN` | 空 | 可选令牌，用于提高 API 配额 |
 | `DSH_ARMOR_UPDATE_DISABLE` | 空 | 设为 `1` 关闭自动更新 |
 
 ## 自动更新来源
@@ -104,7 +106,8 @@ DSH_HOME="$HOME/.dsh" dsh plugin --profile web add /path/to/dsh-armor-community-
 GitHub Release 来源需要满足：
 
 - Release 的 `tag_name` 或名称能解析出版本号，例如 `v0.5.4`。
-- Release 至少挂载一个 `.tgz` 资源。
+- Release 至少挂载一个 `.tgz` 资源，文件名需为 `dsh-armor-community-<版本号>.tgz`。
+- API 被限流时自动改用 `releases/latest` 重定向解析版本，不消耗 API 配额。
 - 仓库为公开仓库，或本机已配置可访问该仓库的凭据。
 
 检查周期默认 6 小时，并附加最多 10% 的随机抖动，避免多台设备同时拉取。
