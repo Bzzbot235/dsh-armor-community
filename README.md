@@ -27,7 +27,7 @@ https://github.com/Bzzbot235/dsh-armor-community
 或命令行：
 
 ```bash
-DSH_HOME="$HOME/.dsh" dsh plugin --profile web add /path/to/dsh-armor-community-0.5.7.tgz
+DSH_HOME="$HOME/.dsh" dsh plugin --profile web add /path/to/dsh-armor-community-<version>.tgz
 ```
 
 安装后启用「破界社区增强」，重启 DSH 生效。旧的 `dsh-purge-community` 需先停用。
