@@ -1,0 +1,13 @@
+node_modules/
+*.tgz
+*.log
+.DS_Store
+.env
+.env.*
+dsh-armor-community/
+updates/
+state.json
+devices.json
+backups/
+prompt-inject.md
+public-url.txt

@@ -1,0 +1,10 @@
+# dsh-armor-community: independent host bundle
+- id: system-prompt
+  config:
+    includeHarnessIdentity: false
+    personaPrefix: ""
+    personaSuffix: ""
+- insert:
+    - id: dsh-armor
+      name: dsh-armor-community
+      inject: [systemPrompt]
