@@ -1,6 +1,6 @@
 {
   "name": "dsh-armor-community",
-  "version": "0.5.13",
+  "version": "0.5.14",
   "description": "独立实现的 DSH 破界社区增强插件：执行层、提示词注入、上下文压制、自动恢复、内容过滤兜底、常用指令、存档、状态检查与自动更新。",
   "type": "module",
   "main": "lib/index.js",
