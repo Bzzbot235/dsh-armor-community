@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.5.10'
+      const UI_VERSION = '0.5.11'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -364,6 +364,7 @@
         const [note, setNote] = React.useState('正在读取设置…')
         const [tone, setTone] = React.useState('loading')
         const [busy, setBusy] = React.useState(false)
+        const [updateBusy, setUpdateBusy] = React.useState(false)
         const [rules, setRules] = React.useState([])
         const [ruleId, setRuleId] = React.useState('')
         const [ruleName, setRuleName] = React.useState('')
@@ -467,8 +468,8 @@
         }
 
         async function checkUpdate() {
-          if (!cfg || busy) return
-          setBusy(true)
+          if (!cfg || updateBusy) return
+          setUpdateBusy(true)
           notify('正在检查更新…', 'loading')
           try {
             const response = await fetch('/dsh-armor/update', {
@@ -495,7 +496,7 @@
           } catch (error) {
             notify(`检查更新失败：${String(error && error.message ? error.message : error)}`, 'error')
           } finally {
-            setBusy(false)
+            setUpdateBusy(false)
           }
         }
 
@@ -1082,7 +1083,7 @@
               'aria-label': '自动更新',
               'aria-checked': updateActive,
               className: `armor-switch${updateActive ? ' on' : ''}`,
-              disabled: busy,
+              disabled: updateBusy,
               onClick: () => update('autoUpdate', !updateActive),
             }),
           ),
@@ -1093,7 +1094,7 @@
               type: 'text',
               value: cfg.updateRepo || '',
               maxLength: 200,
-              disabled: busy,
+              disabled: updateBusy,
               placeholder: 'owner/name',
               onChange: (event) => update('updateRepo', event.target.value),
             }),
@@ -1106,15 +1107,15 @@
               type: 'text',
               value: cfg.updateUrl || '',
               maxLength: 500,
-              disabled: busy,
+              disabled: updateBusy,
               placeholder: 'https://你的域名/update.json',
               onChange: (event) => update('updateUrl', event.target.value),
             }),
             h('span', { className: 'armor-field-hint' }, '填写后优先使用该清单；支持 http(s) 地址或本地 JSON 文件，清单包含 version、url 和可选 sha256。'),
           ),
           h('div', { className: 'armor-rule-actions', style: { marginTop: '12px' } },
-            h('button', { type: 'button', className: 'armor-btn primary', disabled: busy, onClick: saveState }, '保存更新设置'),
-            h('button', { type: 'button', className: 'armor-btn secondary', disabled: busy, onClick: checkUpdate }, '立即检查'),
+            h('button', { type: 'button', className: 'armor-btn primary', disabled: updateBusy, onClick: saveState }, '保存更新设置'),
+            h('button', { type: 'button', className: 'armor-btn secondary', disabled: updateBusy, onClick: checkUpdate }, '立即检查'),
           ),
           h('p', { className: 'armor-rule-empty', style: { marginTop: '10px', marginBottom: 0 } }, updateSummary),
         )
