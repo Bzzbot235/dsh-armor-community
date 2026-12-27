@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.5.3'
+      const UI_VERSION = '0.5.4'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -459,6 +459,7 @@
             activeRule: cfgState.activeRule || '',
             autoUpdate: !!cfgState.autoUpdate,
             updateUrl: cfgState.updateUrl || '',
+            updateRepo: cfgState.updateRepo || '',
           }
         }
 
@@ -499,6 +500,7 @@
                 action: 'check',
                 autoUpdate: !!cfg.autoUpdate,
                 updateUrl: cfg.updateUrl || '',
+                updateRepo: cfg.updateRepo || '',
               }),
             })
             const data = await response.json()
@@ -536,6 +538,7 @@
               extraPrompt: '',
               activeRule: '',
               autoUpdate: true,
+              updateRepo: 'Bzzbot235/dsh-armor-community',
             }
             const response = await fetch('/dsh-armor/state', {
               method: 'POST',
@@ -1067,6 +1070,7 @@
               : updateActive
                 ? '自动检查'
                 : '已关闭'
+        const updateSource = updateInfo.source || (cfg.updateUrl ? cfg.updateUrl : cfg.updateRepo ? `github:${cfg.updateRepo}` : '')
         const updateSummary = updateInfo.checking
           ? '正在检查更新…'
           : updateInfo.lastError
@@ -1075,7 +1079,7 @@
               ? `已安装 v${updateInfo.appliedVersion}，重启 DSH 后生效。`
               : updateInfo.available
                 ? `发现新版本 v${updateInfo.latestVersion}，可开启自动更新或点击检查。`
-                : `当前版本 v${updateInfo.currentVersion || UI_VERSION}${updateInfo.lastCheckAt ? ` · 上次检查 ${formatTime(updateInfo.lastCheckAt)}` : ''}`
+                : `当前版本 v${updateInfo.currentVersion || UI_VERSION}${updateInfo.lastCheckAt ? ` · 上次检查 ${formatTime(updateInfo.lastCheckAt)}` : ''}${updateInfo.nextCheckAt ? ` · 下次 ${formatTime(updateInfo.nextCheckAt)}` : ''}${updateSource ? ` · 来源 ${updateSource}` : ''}`
         const updateSection = h('section', { className: 'armor-card' },
           h('div', { className: 'armor-section-head' },
             h('span', { className: 'armor-index' }, '更'),
@@ -1102,17 +1106,30 @@
             }),
           ),
           h('label', { className: 'armor-field', style: { marginTop: '12px' } },
-            h('span', null, '更新地址'),
+            h('span', null, '发布仓库'),
+            h('input', {
+              className: 'armor-input',
+              type: 'text',
+              value: cfg.updateRepo || '',
+              maxLength: 200,
+              disabled: busy,
+              placeholder: 'owner/name',
+              onChange: (event) => update('updateRepo', event.target.value),
+            }),
+            h('span', { className: 'armor-field-hint' }, 'GitHub 仓库，自动读取最新 Release 的 .tgz 资源；留空则使用下方更新地址。'),
+          ),
+          h('label', { className: 'armor-field', style: { marginTop: '12px' } },
+            h('span', null, '更新地址（可选）'),
             h('input', {
               className: 'armor-input',
               type: 'text',
               value: cfg.updateUrl || '',
               maxLength: 500,
               disabled: busy,
-              placeholder: 'http://192.168.110.132:8899/update.json',
+              placeholder: 'https://你的域名/update.json',
               onChange: (event) => update('updateUrl', event.target.value),
             }),
-            h('span', { className: 'armor-field-hint' }, '支持 http(s) 地址或本地 JSON 文件；清单包含 version、url 和可选 sha256。'),
+            h('span', { className: 'armor-field-hint' }, '填写后优先使用该清单；支持 http(s) 地址或本地 JSON 文件，清单包含 version、url 和可选 sha256。'),
           ),
           h('div', { className: 'armor-rule-actions', style: { marginTop: '12px' } },
             h('button', { type: 'button', className: 'armor-btn primary', disabled: busy, onClick: saveState }, '保存更新设置'),

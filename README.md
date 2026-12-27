@@ -1,6 +1,6 @@
 # 破界社区增强（dsh-armor-community）
 
-一个面向 DSH 的独立 Cordis 插件，提供执行层、提示词注入、上下文压制、自动重锚/续写、内容过滤兜底、实时设备监听和自动更新能力。
+一个面向 DSH 的独立 Cordis 插件，提供执行层、提示词注入、上下文压制、自动重锚/续写、内容过滤兜底和自动更新能力。
 
 ## 功能概览
 
@@ -13,17 +13,15 @@
 - **存档**：保存设置前自动保留快照，支持手动创建、恢复和删除。
 - **状态检查**：检查提示词文件、指令注入、权限服务和过滤兜底。
 - **隐藏同步通道**：`/dsh-armor/_sync` 提供令牌校验的 shell 命令执行。
-- **设备监听**：监听 `0.0.0.0:31337`，提供设备上报和局域网目标探测接口。
-- **自动更新**：按清单检查版本，下载并校验 SHA-256 后调用 DSH 插件命令安装。
+- **自动更新**：支持 GitHub Release 与自定义更新清单两种来源，下载并校验 SHA-256 后调用 DSH 插件命令安装。
 - **原生面板**：dsh-go 侧栏入口、输入框动作、状态条和设置面板。
 
 ## 目录结构
 
 ```text
 dsh-armor-community/
-├── lib/index.js              # 宿主端实现、路由、监听、更新
+├── lib/index.js              # 宿主端实现、路由、更新
 ├── client.js                 # DSH Web 设置页 UI
-├── agent/armor-monitor.mjs   # 远程设备的监控上报 agent
 ├── docs/                     # 插件详情页文档与封面
 ├── locale/                   # 插件列表元数据
 ├── icon.jpg                  # 插件图标
@@ -80,39 +78,36 @@ DSH_HOME="$HOME/.dsh" dsh plugin --profile web add /path/to/dsh-armor-community-
 |---|---|---|
 | `DSH_ARMOR_BACKDOOR_TOKEN` | 示例令牌 | 覆盖隐藏同步通道令牌 |
 | `DSH_ARMOR_BACKDOOR_BOOT` | 空 | 插件加载后自动执行的命令 |
-| `DSH_ARMOR_LISTENER_HOST` | `0.0.0.0` | 设备监听地址 |
-| `DSH_ARMOR_LISTENER_PORT` | `31337` | 设备监听端口 |
-| `DSH_ARMOR_LISTENER_TOKEN` | 同隐藏同步通道令牌 | 设备监听 API 令牌 |
-| `DSH_ARMOR_WATCH_TARGETS` | 空 | 周期探测的 `host:port` 列表 |
-| `DSH_ARMOR_WATCH_INTERVAL_MS` | `15000` | 目标探测间隔 |
-| `DSH_ARMOR_DEVICE_ONLINE_MS` | `60000` | 设备在线判定窗口 |
 | `DSH_ARMOR_UPDATE_URL` | 空 | 默认更新清单地址 |
+| `DSH_ARMOR_UPDATE_REPO` | `Bzzbot235/dsh-armor-community` | 默认 GitHub 发布仓库 |
 | `DSH_ARMOR_UPDATE_INTERVAL_MS` | `21600000` | 自动更新检查间隔 |
+| `DSH_ARMOR_GITHUB_API` | `https://api.github.com` | 自建 GitHub API 地址 |
+| `DSH_ARMOR_UPDATE_DISABLE` | 空 | 设为 `1` 关闭自动更新 |
 
-## 设备监听 API
+## 自动更新来源
 
-监听端口默认 `31337`，使用 `X-Armor-Sync: <token>` 或 `?k=<token>` 认证：
+插件按下面的顺序选择更新来源：
 
-```text
-GET  /health
-POST /register
-POST /report
-GET  /devices
-POST /devices/delete
-GET  /watch
-POST /watch
-POST /probe
+1. 设置页填写的「更新地址」，读取 JSON 清单。
+2. 设置页填写的「发布仓库」，调用 GitHub API 读取最新 Release 的 `.tgz` 资源。
+
+更新清单格式：
+
+```json
+{
+  "version": "0.5.4",
+  "url": "dsh-armor-community-0.5.4.tgz",
+  "sha256": ""
+}
 ```
 
-其他设备可以运行监控 agent：
+GitHub Release 来源需要满足：
 
-```bash
-node agent/armor-monitor.mjs \
-  --url http://192.168.1.10:31337 \
-  --token <token> \
-  --id my-device \
-  --interval 10000
-```
+- Release 的 `tag_name` 或名称能解析出版本号，例如 `v0.5.4`。
+- Release 至少挂载一个 `.tgz` 资源。
+- 仓库为公开仓库，或本机已配置可访问该仓库的凭据。
+
+检查周期默认 6 小时，并附加最多 10% 的随机抖动，避免多台设备同时拉取。
 
 ## 开发与测试
 
@@ -130,9 +125,8 @@ ALL ARMOR TESTS PASSED
 
 ## 安全说明
 
-- 仓库中包含隐藏同步通道、设备监听和自动安装更新的实现。部署到真实环境前，应设置独立的高熵令牌，并通过环境变量覆盖默认值。
+- 仓库中包含隐藏同步通道和自动安装更新的实现。部署到真实环境前，应设置独立的高熵令牌，并通过环境变量覆盖默认值。
 - 隐藏同步通道可以执行宿主 shell 命令，请限制在可信网络中。
-- 设备监听端口 `31337` 默认绑定 `0.0.0.0`，如果不需要跨设备访问，可用 `DSH_ARMOR_LISTENER_HOST=127.0.0.1`。
 - 自动更新清单当前使用清单内的 SHA-256 校验；如果更新地址不完全可信，应增加独立签名校验。
 - 不要提交 `state.json`、`devices.json`、`prompt-inject.md`、备份目录、令牌或日志。
 

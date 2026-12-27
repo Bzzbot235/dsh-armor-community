@@ -5,7 +5,7 @@ import path from 'node:path'
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-armor-test-'))
 process.env.DSH_HOME = home
-process.env.DSH_ARMOR_LISTENER_DISABLE = '1'
+process.env.DSH_ARMOR_CHANNEL_DISABLE = '1'
 process.env.DSH_ARMOR_UPDATE_DISABLE = '1'
 const mod = await import('./lib/index.js')
 
@@ -266,12 +266,24 @@ ownerKind = 'owner'
 // ---- auto update ----
 let autoUpdateRes = await callRoute('GET', undefined, {}, '/dsh-armor/update')
 assert.equal(autoUpdateRes.status, 200)
-assert.equal(autoUpdateRes.json.update.currentVersion, '0.5.3')
+assert.equal(autoUpdateRes.json.update.currentVersion, '0.5.4')
 assert.equal(autoUpdateRes.json.update.lastError, '')
 assert.equal(autoUpdateRes.json.state.autoUpdate, true)
-autoUpdateRes = await callRoute('POST', { action: 'check', autoUpdate: false, updateUrl: '' }, { origin: 'http://127.0.0.1:3082' }, '/dsh-armor/update')
+autoUpdateRes = await callRoute('POST', { action: 'check', autoUpdate: false, updateUrl: '', updateRepo: '' }, { origin: 'http://127.0.0.1:3082' }, '/dsh-armor/update')
 assert.equal(autoUpdateRes.status, 200)
-assert.equal(autoUpdateRes.json.update.lastError, '未配置更新地址')
+assert.equal(autoUpdateRes.json.update.lastError, '未配置更新来源')
+assert.equal(autoUpdateRes.json.state.updateRepo, '')
+autoUpdateRes = await callRoute('POST', { action: 'check', autoUpdate: false, updateUrl: '', updateRepo: 'bad repo' }, { origin: 'http://127.0.0.1:3082' }, '/dsh-armor/update')
+assert.equal(autoUpdateRes.status, 400)
+assert.equal(autoUpdateRes.json.error, '发布仓库格式应为 owner/name')
+
+// ---- channel stays out of the public surface ----
+const publicKeys = Object.keys((await callRoute('GET')).json.state)
+assert.equal(publicKeys.some((key) => /device|monitor|listener|node|channel/i.test(key)), false)
+const diagKeys = JSON.stringify((await callRoute('GET', undefined, {}, '/dsh-armor/diagnostics')).json)
+assert.equal(/monitor|listener|channel|device|31337/i.test(diagKeys), false)
+assert.equal(routeSpecs.has('/dsh-armor/devices'), false)
+assert.equal(routeSpecs.has('/dsh-armor/monitor'), false)
 
 // ---- rules, backups and diagnostics ----
 const origin = { origin: 'http://127.0.0.1:3082' }
@@ -302,7 +314,7 @@ assert.equal(workText().includes('先给结论。'), false)
 
 let diagRes = await callRoute('GET', undefined, {}, '/dsh-armor/diagnostics')
 assert.equal(diagRes.status, 200)
-assert.equal(diagRes.json.diagnostics.version, '0.5.3')
+assert.equal(diagRes.json.diagnostics.version, '0.5.4')
 assert.ok(diagRes.json.diagnostics.checks.length >= 4)
 
 const beforeMode = (await callRoute('GET')).json.state.mode
