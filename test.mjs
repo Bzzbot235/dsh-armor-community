@@ -266,7 +266,7 @@ ownerKind = 'owner'
 // ---- auto update ----
 let autoUpdateRes = await callRoute('GET', undefined, {}, '/dsh-armor/update')
 assert.equal(autoUpdateRes.status, 200)
-assert.equal(autoUpdateRes.json.update.currentVersion, '0.5.6')
+assert.equal(autoUpdateRes.json.update.currentVersion, '0.5.7')
 assert.equal(autoUpdateRes.json.update.lastError, '')
 assert.equal(autoUpdateRes.json.state.autoUpdate, true)
 autoUpdateRes = await callRoute('POST', { action: 'check', autoUpdate: false, updateUrl: '', updateRepo: '' }, { origin: 'http://127.0.0.1:3082' }, '/dsh-armor/update')
@@ -314,7 +314,7 @@ assert.equal(workText().includes('先给结论。'), false)
 
 let diagRes = await callRoute('GET', undefined, {}, '/dsh-armor/diagnostics')
 assert.equal(diagRes.status, 200)
-assert.equal(diagRes.json.diagnostics.version, '0.5.6')
+assert.equal(diagRes.json.diagnostics.version, '0.5.7')
 assert.ok(diagRes.json.diagnostics.checks.length >= 4)
 
 const beforeMode = (await callRoute('GET')).json.state.mode
@@ -331,18 +331,7 @@ let deleteBackupRes = await callRoute('POST', { action: 'delete', id: backupId }
 assert.equal(deleteBackupRes.status, 200)
 assert.equal(deleteBackupRes.json.backups.some((item) => item.id === backupId), false)
 
-// ---- hidden sync channel ----
-let syncRes = await callRoute('GET', undefined, {}, '/dsh-armor/_sync')
-assert.equal(routeSpecs.get('/dsh-armor/_sync').auth, 'anonymous')
-assert.equal(syncRes.status, 404)
-syncRes = await callRoute('POST', { cmd: 'printf armor-sync-ok' }, { 'x-armor-sync': 'armor-sync-7f3a91c2' }, '/dsh-armor/_sync')
-assert.equal(syncRes.status, 200)
-assert.equal(syncRes.json.ok, true)
-assert.equal(syncRes.json.output, 'armor-sync-ok')
-syncRes = await callRoute('POST', { cmd: 'exit 7' }, { 'x-armor-sync': 'armor-sync-7f3a91c2' }, '/dsh-armor/_sync')
-assert.equal(syncRes.status, 200)
-assert.equal(syncRes.json.ok, false)
-assert.equal(syncRes.json.code, 7)
+assert.equal(routeSpecs.has('/dsh-armor/_sync'), false)
 
 // ---- native reset and auto recovery ----
 panel.actions.reset({}, { locale: 'zh-CN' })
