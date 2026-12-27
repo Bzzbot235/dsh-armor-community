@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Armor Community",
-    "description": "Adds execution-layer controls, prompt injection, cracking prompt presets, context suppression, automatic re-anchor/continue, content-filter fallback, saved instructions, backups, and status checks. Configure it from the Armor Community sidebar entry or native panel.",
+    "description": "Adds execution-layer controls, prompt injection, context suppression, automatic recovery, content-filter fallback, saved instructions, backups, status checks, and auto-update. Configure it from the Armor Community sidebar page; the native panel provides quick toggles.",
     "detail": "docs/DETAIL.md"
   }
 }

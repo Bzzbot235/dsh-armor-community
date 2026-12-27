@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.5.5'
+      const UI_VERSION = '0.5.6'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -478,7 +478,7 @@
             if (!response.ok || !data.ok) throw new Error(data.error || '保存失败')
             setCfg(data.state)
             setExtra(data.state.extraPrompt || '')
-            notify('已保存。权限与上下文设置立即生效，宿主指令将在下一次请求时生效。', 'ok')
+            notify('已保存。设置已写入状态文件；权限与上下文设置立即生效，宿主指令将在下一次请求时生效。', 'ok')
             refreshExtras()
           } catch (error) {
             notify(`保存失败：${String(error && error.message ? error.message : error)}`, 'error')
@@ -1030,7 +1030,7 @@
         const checkLabels = { 'prompt-file': '提示词文件', injection: '指令注入', permission: '权限服务', fallback: '过滤兜底' }
         const checkStatus = (check) => {
           if (check.id === 'prompt-file') return check.ok ? '已加载' : '文件缺失'
-          if (check.id === 'permission') return check.ok ? '正常' : '不可用'
+          if (check.id === 'permission') return check.ok ? (check.detail || '正常运行') : '不可用'
           return check.ok ? '已开启' : '已关闭'
         }
         const diagProblems = diagChecks.filter((check) => !check.ok).length
@@ -1070,7 +1070,9 @@
               : updateActive
                 ? '自动检查'
                 : '已关闭'
-        const updateSource = updateInfo.source || (cfg.updateUrl ? cfg.updateUrl : cfg.updateRepo ? `github:${cfg.updateRepo}` : '')
+        const updateSource = updateInfo.source
+          ? (updateInfo.source.startsWith('github:') ? `GitHub Release · ${updateInfo.source.slice(7)}` : updateInfo.source)
+          : (cfg.updateUrl ? cfg.updateUrl : cfg.updateRepo ? `GitHub Release · ${cfg.updateRepo}` : '')
         const updateSummary = updateInfo.checking
           ? '正在检查更新…'
           : updateInfo.lastError
@@ -1085,7 +1087,7 @@
             h('span', { className: 'armor-index' }, '更'),
             h('div', { className: 'armor-section-copy' },
               h('h2', null, '自动更新'),
-              h('p', null, '定期检查更新地址；发现新版本后自动下载安装。'),
+              h('p', null, '定期检查 GitHub 发布或更新清单；发现新版本后自动下载安装。'),
             ),
             h('span', { className: 'armor-mini-badge' }, updateBadge),
           ),
@@ -1195,7 +1197,7 @@
             ),
             tab === 'core'
               ? saveActions
-              : h('span', { className: 'armor-save-hint' }, '常用指令与存档即时生效，无需保存设置'),
+              : h('span', { className: 'armor-save-hint' }, '常用指令与存档即时生效；自动更新设置需点击保存'),
           ),
         )
 
