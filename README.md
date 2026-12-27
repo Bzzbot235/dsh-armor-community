@@ -21,10 +21,16 @@
 ### DSH 插件页
 
 1. 打开「插件」页。
-2. 选择「添加插件 → 安装第三方插件」。
-3. 按页面提示填写插件包名、仓库地址，或本机插件目录/安装包路径。
-4. 安装后启用「破界社区增强」。
+2. 点击「添加插件 → 安装第三方插件」。
+3. 在「包名或地址」中填写下列任意一种：
+   - GitHub 仓库地址：`https://github.com/Bzzbot235/dsh-armor-community`
+   - `.tgz` 直链：`https://github.com/Bzzbot235/dsh-armor-community/releases/download/v0.5.7/dsh-armor-community-0.5.7.tgz`
+   - 本机目录：`/path/to/armor-rewrite`
+   - 本机安装包路径：`/sdcard/Download/DSH-Go/dsh-armor-community-0.5.7.tgz`
+4. 点击「安装」，完成后启用「破界社区增强」。
 5. 从侧栏打开设置页。
+
+GitHub 地址和 `.tgz` 直链不经过 npm 安装源，需要本机能直接访问 GitHub 或配置代理；网络不通时改用本机安装包路径。
 
 ### 命令行
 
@@ -32,7 +38,15 @@
 DSH_HOME="$HOME/.dsh" dsh plugin --profile web add /path/to/dsh-armor-community-<version>.tgz
 ```
 
+也可以直接安装仓库目录：
+
+```bash
+DSH_HOME="$HOME/.dsh" dsh plugin --profile web add /path/to/armor-rewrite
+```
+
 如果已经启用旧的 `dsh-purge-community`，请先停用旧插件，避免重复注入提示词和权限设置。
+
+安装或升级后重启 DSH 使更改生效。
 
 ## 自动更新
 
