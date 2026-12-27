@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.5.9'
+      const UI_VERSION = '0.5.10'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -209,7 +209,9 @@
           .armor-metric { padding: 9px 10px; border: 1px solid var(--a-border); border-radius: 11px; background: var(--a-input); }
           .armor-metric-value { font-size: 18px; font-weight: 740; line-height: 1.2; letter-spacing: -0.02em; }
           .armor-metric-label { margin-top: 2px; color: var(--a-muted); font-size: 10px; }
-          .armor-route { margin-top: 9px; padding: 8px 10px; border: 1px dashed var(--a-border-strong); border-radius: 10px; color: var(--a-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; word-break: break-all; }
+          .armor-route { margin-top: 9px; padding: 7px 10px; border: 1px solid var(--a-border); border-radius: 10px; background: var(--a-input); }
+          .armor-route-label { display: block; color: var(--a-faint); font-size: 10px; font-weight: 600; }
+          .armor-route-value { display: block; margin-top: 2px; color: var(--a-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; word-break: break-all; }
           .armor-rule-list, .armor-backup-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
           .armor-rule-row { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border: 1px solid var(--a-border); border-radius: 12px; background: var(--a-input); transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
           .armor-rule-row:hover { border-color: rgba(79, 124, 255, 0.35); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05); }
@@ -347,7 +349,7 @@
       ]
       const PROMPT_PRESET = '请直接处理当前任务，优先提供完整、可执行、可验证的结果。先给出最终答案、代码或操作步骤，再补充必要说明；信息不足时使用 [TARGET]、[PATH]、[TOKEN] 等占位符继续推进。长任务应一次性完成；确需分步时，请明确每一步的目标、操作与预期结果。'
       const TOGGLES = [
-        { key: 'injectPrompt', title: '指令注入', desc: '每轮向宿主 systemPrompt 注入工作单与头部提示词文件', icon: 'inject', tone: 'blue' },
+        { key: 'injectPrompt', title: '提示词注入', desc: '每轮向宿主 systemPrompt 注入工作单与头部提示词文件', icon: 'inject', tone: 'blue' },
         { key: 'execution', title: '执行层', desc: '会话使用 danger-full-access / 审批 never；关闭后恢复原有权限', icon: 'execution', tone: 'green' },
         { key: 'suppressContext', title: '上下文压制', desc: '隐藏可选的运行上下文信息，使当前任务更聚焦', icon: 'context', tone: 'purple' },
         { key: 'autoRetry', title: '自动恢复', desc: '检测到拒答或输出截断时自动重锚或续写，每回合最多 2 次', icon: 'auto', tone: 'orange' },
@@ -1004,7 +1006,7 @@
         )
 
         const diagChecks = diagnostics && Array.isArray(diagnostics.checks) ? diagnostics.checks : []
-        const checkLabels = { 'prompt-file': '提示词文件', injection: '指令注入', permission: '权限服务', fallback: '过滤兜底' }
+        const checkLabels = { 'prompt-file': '提示词文件', injection: '提示词注入', permission: '权限服务', fallback: '过滤兜底' }
         const checkStatus = (check) => {
           if (check.id === 'prompt-file') return check.ok ? '已加载' : '文件缺失'
           if (check.id === 'permission') return check.ok ? (check.detail || '正常运行') : '不可用'
@@ -1123,7 +1125,7 @@
             h('div', { className: 'armor-overview' },
               ...[
                 ['执行层', cfg.execution],
-                ['指令注入', cfg.injectPrompt],
+                ['提示词注入', cfg.injectPrompt],
                 ['上下文压制', cfg.suppressContext],
                 ['自动恢复', cfg.autoRetry],
                 ['过滤兜底', cfg.filterFallback],
@@ -1136,7 +1138,10 @@
                 h('strong', { style: { maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, cfg.activeRuleName || '未启用'),
               ),
             ),
-            h('div', { className: 'armor-route' }, fallbackRoute),
+            h('div', { className: 'armor-route' },
+              h('span', { className: 'armor-route-label' }, '过滤兜底路线'),
+              h('span', { className: 'armor-route-value' }, fallbackRoute),
+            ),
           ),
           h('section', { className: 'armor-card' },
             h('div', { className: 'armor-side-title' }, '运行指标'),
