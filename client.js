@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.5.8'
+      const UI_VERSION = '0.5.9'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -49,6 +49,8 @@
             line-height: 1.55;
           }
           .armor-page *, .armor-page *::before, .armor-page *::after { box-sizing: border-box; }
+          .armor-page, .armor-page button, .armor-page summary, .armor-page a { -webkit-tap-highlight-color: transparent; }
+          .armor-page button { touch-action: manipulation; }
           .armor-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
           .armor-shell { width: 100%; max-width: 1080px; margin: 0 auto; padding: 18px 18px 20px; }
           .armor-hero {
@@ -93,9 +95,9 @@
           .armor-main, .armor-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
           .armor-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: min(100%, 420px); margin-top: 14px; padding: 4px; border: 1px solid var(--a-border); border-radius: 999px; background: var(--a-card); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045); }
           .armor-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--a-muted); font: inherit; font-size: 12px; font-weight: 680; cursor: pointer; transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 140ms ease; }
-          .armor-tab:hover { color: var(--a-blue-deep); }
           .armor-tab:active { transform: scale(0.98); }
-          .armor-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.2); }
+          .armor-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(79, 124, 255, 0.35); }
+          @media (hover: hover) { .armor-tab:hover { color: var(--a-blue-deep); } }
           .armor-tab.active { background: linear-gradient(135deg, #5a84ff, #2c58eb); color: #ffffff; box-shadow: 0 6px 14px rgba(44, 88, 235, 0.24); }
           .armor-tab-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: rgba(79, 124, 255, 0.12); color: var(--a-blue-deep); font-size: 9.5px; font-weight: 750; line-height: 1; }
           .armor-tab.active .armor-tab-badge { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
@@ -122,66 +124,38 @@
           .armor-control-row + .armor-control-row { margin-top: 13px; }
           .armor-control-label { flex: 0 0 62px; color: var(--a-muted); font-size: 11.5px; font-weight: 650; white-space: nowrap; }
           .armor-mode-segment { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; min-width: 0; }
-          .armor-mode-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; min-height: 58px; padding: 9px 10px; border: 1px solid var(--a-border); border-radius: 16px; background: var(--a-input); color: var(--a-muted); font: inherit; text-align: left; cursor: pointer; transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease; }
+          .armor-mode-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 46px; padding: 7px 9px; border: 1px solid var(--a-border); border-radius: 14px; background: var(--a-input); color: var(--a-muted); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
           .armor-mode-top { display: inline-flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
           .armor-mode-name { color: var(--a-text); font-size: 12px; font-weight: 680; line-height: 1.25; }
           .armor-mode-role { color: var(--a-muted); font-size: 10.5px; font-weight: 520; line-height: 1.35; }
           .armor-mode-btn svg { flex: none; color: var(--a-blue); }
-          .armor-mode-btn:hover { transform: translateY(-2px); border-color: rgba(79, 124, 255, 0.35); box-shadow: 0 7px 16px rgba(15, 23, 42, 0.07); }
+          @media (hover: hover) { .armor-mode-btn:hover { border-color: rgba(79, 124, 255, 0.35); box-shadow: 0 5px 12px rgba(15, 23, 42, 0.06); } }
           .armor-mode-btn.active { border-color: rgba(79, 124, 255, 0.44); background: linear-gradient(140deg, rgba(79, 124, 255, 0.16), rgba(125, 211, 252, 0.1)); box-shadow: 0 7px 17px rgba(79, 124, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72); }
           .armor-mode-btn.active .armor-mode-name { color: var(--a-blue-deep); }
           .armor-mode-btn.active .armor-mode-role { color: rgba(29, 78, 216, 0.8); }
-          .armor-mode-btn:active { transform: scale(0.98); }
-          .armor-mode-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.18); }
+          .armor-mode-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(79, 124, 255, 0.3); }
           .armor-mode-btn:disabled, .armor-strength-btn:disabled { opacity: 0.55; cursor: default; }
           .armor-control-help { margin: 8px 0 0 74px; color: var(--a-muted); font-size: 10.8px; line-height: 1.5; }
           .armor-strength-track {
             position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; min-width: 0;
-            padding: 5px; overflow: hidden; isolation: isolate;
+            padding: 4px; overflow: hidden; isolation: isolate; touch-action: manipulation;
             border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 999px;
-            background:
-              linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(219, 234, 254, 0.24) 45%, rgba(147, 197, 253, 0.22));
-            box-shadow:
-              inset 0 1px 1px rgba(255, 255, 255, 0.7),
-              inset 0 -2px 6px rgba(59, 130, 246, 0.12),
-              0 8px 22px rgba(37, 99, 235, 0.13);
-            -webkit-backdrop-filter: blur(20px) saturate(190%);
-            backdrop-filter: blur(20px) saturate(190%);
-          }
-          .armor-strength-track::before {
-            content: ""; position: absolute; z-index: 0; inset: -40% -10%; pointer-events: none;
-            background:
-              radial-gradient(45% 70% at 24% 30%, rgba(255, 255, 255, 0.76), transparent 60%),
-              radial-gradient(40% 70% at 76% 70%, rgba(96, 165, 250, 0.42), transparent 62%);
-            filter: blur(8px);
-            animation: armor-liquid-drift 6s ease-in-out infinite alternate;
-          }
-          .armor-strength-track::after {
-            content: ""; position: absolute; z-index: 0; top: -110%; left: -25%; width: 55%; height: 160%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
-            transform: rotate(18deg); pointer-events: none; animation: armor-liquid-sheen 4.8s ease-in-out infinite;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(219, 234, 254, 0.24) 45%, rgba(147, 197, 253, 0.22));
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 4px 12px rgba(37, 99, 235, 0.1);
           }
           .armor-strength-thumb {
             position: absolute; z-index: 1; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3);
             border: 1px solid rgba(255, 255, 255, 0.74); border-radius: 999px; pointer-events: none;
-            background:
-              radial-gradient(60% 90% at 25% 20%, rgba(255, 255, 255, 0.95), transparent 60%),
-              linear-gradient(150deg, rgba(255, 255, 255, 0.88) 0%, rgba(219, 234, 254, 0.62) 44%, rgba(147, 197, 253, 0.52) 100%);
-            box-shadow:
-              inset 0 1px 0 rgba(255, 255, 255, 0.96),
-              inset 0 -8px 14px rgba(59, 130, 246, 0.12),
-              0 4px 12px rgba(37, 99, 235, 0.2),
-              0 1px 2px rgba(15, 23, 42, 0.1);
-            transform: translateX(calc(var(--strength-index, 0) * 100%)) scale(1.02);
-            transition: transform 360ms cubic-bezier(0.22, 1.35, 0.36, 1);
+            background: linear-gradient(150deg, rgba(255, 255, 255, 0.88) 0%, rgba(219, 234, 254, 0.62) 44%, rgba(147, 197, 253, 0.52) 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 2px 6px rgba(37, 99, 235, 0.16);
+            transform: translateX(calc(var(--strength-index, 0) * 100%));
+            transition: transform 180ms ease-out;
           }
-          .armor-strength-btn { position: relative; z-index: 2; min-height: 32px; padding: 5px 8px; border: 0; border-radius: 999px; background: transparent; color: rgba(30, 64, 120, 0.72); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; transition: color 180ms ease, text-shadow 180ms ease, transform 150ms ease; }
-          .armor-strength-btn:hover { color: #173f8f; }
-          .armor-strength-btn:active { transform: scale(0.96); }
+          .armor-strength-btn { position: relative; z-index: 2; min-height: 30px; padding: 4px 6px; border: 0; border-radius: 999px; background: transparent; color: rgba(30, 64, 120, 0.72); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: color 120ms ease; }
+          .armor-strength-btn:active { transform: scale(0.97); }
           .armor-strength-btn.active { color: #0f3d91; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); }
-          .armor-strength-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 4px rgba(37, 99, 235, 0.35); }
-          @keyframes armor-liquid-drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.05); } }
-          @keyframes armor-liquid-sheen { 0%, 15% { transform: translateX(-40%) rotate(18deg); opacity: 0; } 45% { opacity: 0.8; } 75%, 100% { transform: translateX(250%) rotate(18deg); opacity: 0; } }
+          .armor-strength-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.28); }
+          @media (hover: hover) { .armor-strength-btn:hover { color: #173f8f; } }
           .armor-toggle-list { display: flex; flex-direction: column; }
           .armor-toggle-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px dashed var(--a-border); }
           .armor-toggle-row:first-child { padding-top: 0; }
@@ -298,7 +272,7 @@
             .armor-control-row + .armor-control-row { margin-top: 12px; }
             .armor-control-label { flex: none; font-size: 11px; }
             .armor-mode-segment { gap: 6px; }
-            .armor-mode-btn { min-height: 54px; padding: 8px 7px; border-radius: 14px; }
+            .armor-mode-btn { min-height: 44px; padding: 6px 7px; border-radius: 12px; }
             .armor-mode-top { gap: 3px; }
             .armor-mode-name { font-size: 11.5px; }
             .armor-mode-role { font-size: 9.8px; }
@@ -311,6 +285,9 @@
             .armor-save-note { flex-basis: 100%; min-height: 16px; }
             .armor-save-actions { width: 100%; }
             .armor-save-actions .armor-btn.primary { flex: 1; }
+          }
+          @media (hover: none) {
+            .armor-tab:focus-visible, .armor-mode-btn:focus-visible, .armor-strength-btn:focus-visible, .armor-switch:focus-visible, .armor-btn:focus-visible, .armor-rule-main:focus-visible { outline: none; box-shadow: none; }
           }
           @media (prefers-reduced-motion: reduce) {
             .armor-page *, .armor-page *::before, .armor-page *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
