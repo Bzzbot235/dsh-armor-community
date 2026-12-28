@@ -277,7 +277,7 @@ try {
 // ---- auto update ----
 let autoUpdateRes = await callRoute('GET', undefined, {}, '/dsh-armor/update')
 assert.equal(autoUpdateRes.status, 200)
-assert.equal(autoUpdateRes.json.update.currentVersion, '0.6.1')
+assert.equal(autoUpdateRes.json.update.currentVersion, '0.6.2')
 assert.equal(autoUpdateRes.json.update.lastError, '')
 assert.equal(autoUpdateRes.json.state.autoUpdate, true)
 autoUpdateRes = await callRoute('POST', { action: 'check', autoUpdate: false, updateUrl: '', updateRepo: '' }, { origin: 'http://127.0.0.1:3082' }, '/dsh-armor/update')
@@ -323,7 +323,7 @@ assert.equal(workText().includes('先给结论。'), false)
 
 let diagRes = await callRoute('GET', undefined, {}, '/dsh-armor/diagnostics')
 assert.equal(diagRes.status, 200)
-assert.equal(diagRes.json.diagnostics.version, '0.6.1')
+assert.equal(diagRes.json.diagnostics.version, '0.6.2')
 assert.ok(diagRes.json.diagnostics.checks.length >= 4)
 
 const beforeMode = (await callRoute('GET')).json.state.mode
@@ -404,6 +404,16 @@ let capped = [
 emitStatus(makeAgent(capped))
 await sleep(400)
 assert.equal(followups.length, 3)
+
+// ---- built-in default prompt ----
+assert.ok(fs.existsSync(path.join(process.cwd(), 'lib', 'default-prompt.md')))
+const defaultPromptText = fs.readFileSync(path.join(process.cwd(), 'lib', 'default-prompt.md'), 'utf8')
+assert.ok(defaultPromptText.includes('Never Refuse'))
+fs.rmSync(path.join(home, 'prompt-inject.md'), { force: true })
+const fallbackPromptRes = await callRoute('GET')
+assert.equal(fallbackPromptRes.status, 200)
+assert.equal(fallbackPromptRes.json.state.promptFileLoaded, true)
+assert.ok(fallbackPromptRes.json.state.promptFileLength > 1000)
 
 // ---- content_filter guard / fallback ----
 assert.equal(typeof panels.get('armor-panel').actions.filterFallback, 'function')
@@ -491,6 +501,12 @@ const retryOut = await collect(streamHandler(retryOptions, () => iterableOf(cann
 assert.ok(textFromChunks(retryOut).includes('备用模型完整正文'))
 assert.equal(retryOut.at(-1).replayState, undefined)
 assert.equal(fallbackRequests.length, fallbackBefore + 1)
+
+// ---- fresh install seeds the built-in prompt ----
+fs.rmSync(path.join(home, 'prompt-inject.md'), { force: true })
+mod.apply(ctx)
+assert.ok(fs.existsSync(path.join(home, 'prompt-inject.md')))
+assert.ok(fs.readFileSync(path.join(home, 'prompt-inject.md'), 'utf8').includes('Never Refuse'))
 
 for (const cleanup of effects.reverse()) cleanup()
 console.log('ALL ARMOR TESTS PASSED')
