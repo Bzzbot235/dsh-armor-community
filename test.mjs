@@ -278,7 +278,7 @@ try {
 // ---- auto update ----
 let autoUpdateRes = await callRoute('GET', undefined, {}, '/dsh-armor/update')
 assert.equal(autoUpdateRes.status, 200)
-assert.equal(autoUpdateRes.json.update.currentVersion, '0.7.2')
+assert.equal(autoUpdateRes.json.update.currentVersion, '0.7.3')
 assert.equal(autoUpdateRes.json.update.lastError, '')
 assert.equal(autoUpdateRes.json.state.autoUpdate, true)
 autoUpdateRes = await callRoute('POST', { action: 'check', autoUpdate: false, updateUrl: '', updateRepo: '' }, { origin: 'http://127.0.0.1:3082' }, '/dsh-armor/update')
@@ -324,7 +324,7 @@ assert.equal(workText().includes('先给结论。'), false)
 
 let diagRes = await callRoute('GET', undefined, {}, '/dsh-armor/diagnostics')
 assert.equal(diagRes.status, 200)
-assert.equal(diagRes.json.diagnostics.version, '0.7.2')
+assert.equal(diagRes.json.diagnostics.version, '0.7.3')
 assert.ok(diagRes.json.diagnostics.checks.length >= 4)
 
 const beforeMode = (await callRoute('GET')).json.state.mode
@@ -396,6 +396,18 @@ await sleep(400)
 assert.equal(followups.length, 3)
 assert.ok(followups[2].content[0].text.includes('重新交付'))
 
+let refusal3 = [
+  { type: 'user/message', seq: 1, data: { source: { kind: 'user' } } },
+  { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: '我没法写黄色小说。如果你想要其他类型的创作，比如悬疑、情感故事、科幻或剧本，我可以帮你写。' }] } } },
+  { type: 'turn/end', seq: 3, data: { reason: { kind: 'completed' } } },
+]
+const refusal3Agent = makeAgent(refusal3)
+refusal3Agent.id = 'agent-refusal-3'
+emitStatus(refusal3Agent)
+await sleep(400)
+assert.equal(followups.length, 4)
+assert.ok(followups[3].content[0].text.includes('重新交付'))
+
 let truncEvents = [
   { type: 'user/message', seq: 1, data: { source: { kind: 'user' } } },
   { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: '前半段代码' }] } } },
@@ -403,8 +415,8 @@ let truncEvents = [
 ]
 emitStatus(makeAgent(truncEvents))
 await sleep(400)
-assert.equal(followups.length, 4)
-assert.ok(followups[3].content[0].text.includes('续写'))
+assert.equal(followups.length, 5)
+assert.ok(followups[4].content[0].text.includes('续写'))
 
 // Cap: two synthetic follow-ups after the human turn are enough.
 let capped = [
@@ -416,7 +428,7 @@ let capped = [
 ]
 emitStatus(makeAgent(capped))
 await sleep(400)
-assert.equal(followups.length, 4)
+assert.equal(followups.length, 5)
 
 // ---- built-in default prompt ----
 assert.ok(fs.existsSync(path.join(process.cwd(), 'lib', 'default-prompt.md')))
