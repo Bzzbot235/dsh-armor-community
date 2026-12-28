@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.6.2'
+      const UI_VERSION = '0.6.3'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -699,8 +699,11 @@
             ),
             h('div', { className: 'armor-pills' },
               h('span', { className: 'armor-pill ok' }, h('span', { className: 'armor-pill-dot' }), '运行中'),
-              h('span', { className: 'armor-pill' }, h('span', { className: 'armor-pill-dot' }), cfg.promptFileLoaded ? '提示词已加载' : '提示词文件未加载'),
+              h('span', { className: 'armor-pill' }, h('span', { className: 'armor-pill-dot' }), !cfg.injectPrompt ? '提示词注入已关闭' : cfg.promptFileLoaded ? '提示词已加载' : '提示词文件未加载'),
               h('span', { className: `armor-pill${cfg.filterFallback ? ' ok' : ' warn'}` }, h('span', { className: 'armor-pill-dot' }), cfg.filterFallback ? '过滤兜底开启' : '过滤兜底关闭'),
+              cfg.updateStatus && cfg.updateStatus.currentVersion && cfg.updateStatus.currentVersion !== UI_VERSION
+                ? h('span', { className: 'armor-pill warn' }, h('span', { className: 'armor-pill-dot' }), `宿主端 v${cfg.updateStatus.currentVersion}，需重启`)
+                : null,
             ),
           ),
           h('div', { className: 'armor-hero-stats' },
