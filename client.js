@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.7.3'
+      const UI_VERSION = '0.7.4'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -103,6 +103,14 @@
           .armor-tab.active .armor-tab-badge { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
           .armor-tools-lead { padding: 11px 13px; border: 1px solid rgba(79, 124, 255, 0.18); border-radius: 14px; background: var(--a-blue-soft); color: var(--a-blue-deep); font-size: 11.5px; line-height: 1.55; }
           .armor-tools-lead strong { font-weight: 720; }
+          .armor-quickbar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+          .armor-quickbar-item { flex: 1 1 220px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border: 1px solid var(--a-border); border-radius: 15px; background: var(--a-card); box-shadow: 0 5px 16px rgba(15, 23, 42, 0.04); }
+          .armor-quickbar-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+          .armor-quickbar-copy strong { font-size: 12.5px; }
+          .armor-quickbar-copy small { color: var(--a-muted); font-size: 10.5px; }
+          .armor-update-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border: 1px solid rgba(79, 124, 255, 0.28); border-radius: 15px; background: linear-gradient(135deg, rgba(79, 124, 255, 0.14), rgba(125, 211, 252, 0.12)); color: var(--a-blue-deep); }
+          .armor-update-banner strong { font-size: 13px; }
+          .armor-update-banner small { display: block; margin-top: 2px; color: var(--a-muted); font-size: 10.5px; }
           .armor-save-hint { flex: 0 0 auto; color: var(--a-muted); font-size: 11px; }
           .armor-simple-mode { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid rgba(79, 124, 255, 0.22); border-radius: 15px; background: var(--a-blue-soft); }
           .armor-simple-mode-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 12px; background: rgba(255, 255, 255, 0.6); color: var(--a-blue-deep); }
@@ -366,6 +374,7 @@
         const [busy, setBusy] = React.useState(false)
         const [updateBusy, setUpdateBusy] = React.useState(false)
         const [hostPatches, setHostPatches] = React.useState(null)
+        const [updateDismissed, setUpdateDismissed] = React.useState(false)
         const [rules, setRules] = React.useState([])
         const [ruleId, setRuleId] = React.useState('')
         const [ruleName, setRuleName] = React.useState('')
@@ -421,7 +430,11 @@
           }
         }
 
-        React.useEffect(() => { loadState() }, [])
+        React.useEffect(() => {
+          loadState()
+          const timer = setTimeout(() => { checkUpdateQuiet() }, 1200)
+          return () => clearTimeout(timer)
+        }, [])
 
         function update(key, value) {
           setCfg((old) => old ? { ...old, [key]: value } : old)
@@ -467,6 +480,48 @@
             notify(`保存失败：${String(error && error.message ? error.message : error)}`, 'error')
           } finally {
             setBusy(false)
+          }
+        }
+
+        async function checkUpdateQuiet() {
+          try {
+            if (sessionStorage.getItem('armor-update-quiet-checked')) return
+            sessionStorage.setItem('armor-update-quiet-checked', '1')
+          } catch {}
+          try {
+            const response = await fetch('/dsh-armor/update', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ action: 'check', autoApply: false }),
+            })
+            const data = await response.json()
+            if (data.ok && data.state) setCfg(data.state)
+          } catch {}
+        }
+
+        async function applyUpdate() {
+          if (updateBusy) return
+          setUpdateBusy(true)
+          notify('正在下载并安装更新…', 'loading')
+          try {
+            const response = await fetch('/dsh-armor/update', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ action: 'apply' }),
+            })
+            const data = await response.json()
+            if (!response.ok || !data.ok) throw new Error(data.error || '更新失败')
+            if (data.state) setCfg(data.state)
+            const info = data.update || {}
+            if (info.pendingRestart) notify(`已安装 v${info.appliedVersion}，重启 DSH 后生效。`, 'ok')
+            else if (info.lastError) notify(`更新失败：${info.lastError}`, 'error')
+            else notify('已是最新版本。', 'ok')
+          } catch (error) {
+            notify(`更新失败：${String(error && error.message ? error.message : error)}`, 'error')
+          } finally {
+            setUpdateBusy(false)
           }
         }
 
@@ -1170,6 +1225,48 @@
           ),
         )
 
+        const quickBar = h('div', { className: 'armor-quickbar' },
+          h('div', { className: 'armor-quickbar-item' },
+            h('div', { className: 'armor-quickbar-copy' },
+              h('strong', null, '宿主清洗'),
+              h('small', null, hostPatchBadge),
+            ),
+            h('div', { className: 'armor-rule-actions', style: { marginTop: 0 } },
+              h('button', { type: 'button', className: 'armor-btn primary', disabled: busy, onClick: () => patchAction('apply') }, '清洗'),
+              h('button', { type: 'button', className: 'armor-btn secondary', disabled: busy, onClick: () => patchAction('revert') }, '回滚'),
+            ),
+          ),
+          h('div', { className: 'armor-quickbar-item' },
+            h('div', { className: 'armor-quickbar-copy' },
+              h('strong', null, updateInfo.available ? `发现新版本 v${updateInfo.latestVersion}` : `当前版本 v${updateInfo.currentVersion || UI_VERSION}`),
+              h('small', null, updateInfo.available ? '点击立即更新，安装后需重启 DSH。' : updateInfo.lastError ? `检查失败：${updateInfo.lastError}` : '自动检查更新已开启。'),
+            ),
+            updateInfo.available
+              ? h('button', { type: 'button', className: 'armor-btn primary', disabled: updateBusy, onClick: applyUpdate }, '立即更新')
+              : h('button', { type: 'button', className: 'armor-btn secondary', disabled: updateBusy, onClick: checkUpdate }, '检查更新'),
+          ),
+        )
+
+        const updateBanner = updateInfo.available && !updateDismissed
+          ? h('div', { className: 'armor-update-banner' },
+            h('div', null,
+              h('strong', null, `推荐更新到 v${updateInfo.latestVersion}`),
+              h('small', null, '检测到新版本，可立即下载安装；完成后重启 DSH 生效。'),
+            ),
+            h('div', { className: 'armor-rule-actions', style: { marginTop: 0 } },
+              h('button', { type: 'button', className: 'armor-btn primary', disabled: updateBusy, onClick: applyUpdate }, '立即更新'),
+              h('button', { type: 'button', className: 'armor-btn ghost', disabled: updateBusy, onClick: () => setUpdateDismissed(true) }, '稍后'),
+            ),
+          )
+          : updateInfo.pendingRestart
+            ? h('div', { className: 'armor-update-banner' },
+              h('div', null,
+                h('strong', null, `已安装 v${updateInfo.appliedVersion}`),
+                h('small', null, '重启 DSH 后新版本生效。'),
+              ),
+            )
+            : null
+
         const side = h('aside', { className: 'armor-side' },
           h('section', { className: 'armor-card' },
             h('div', { className: 'armor-side-title' }, '当前状态'),
@@ -1258,7 +1355,6 @@
             '常用指令、存档与状态检查均不会影响破界核心。',
           ),
           updateSection,
-          hostPatchSection,
           ruleSection,
           backupSection,
           diagSection,
@@ -1268,6 +1364,8 @@
           h('div', { className: 'armor-scroll' },
             h('div', { className: 'armor-shell' },
               hero,
+              updateBanner,
+              quickBar,
               tabs,
               h('div', { className: 'armor-layout' },
                 h('div', { className: 'armor-main' }, tab === 'core' ? coreMain : toolsMain),
