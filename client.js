@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.7.1'
+      const UI_VERSION = '0.7.2'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -365,6 +365,7 @@
         const [tone, setTone] = React.useState('loading')
         const [busy, setBusy] = React.useState(false)
         const [updateBusy, setUpdateBusy] = React.useState(false)
+        const [hostPatches, setHostPatches] = React.useState(null)
         const [rules, setRules] = React.useState([])
         const [ruleId, setRuleId] = React.useState('')
         const [ruleName, setRuleName] = React.useState('')
@@ -381,13 +382,14 @@
 
         async function refreshExtras() {
           try {
-            const [rulesResponse, backupsResponse, diagResponse] = await Promise.all([
+            const [rulesResponse, backupsResponse, diagResponse, patchesResponse] = await Promise.all([
               fetch('/dsh-armor/rules', { credentials: 'same-origin' }),
               fetch('/dsh-armor/backups', { credentials: 'same-origin' }),
               fetch('/dsh-armor/diagnostics', { credentials: 'same-origin' }),
+              fetch('/dsh-armor/patches', { credentials: 'same-origin' }),
             ])
-            const [rulesData, backupsData, diagData] = await Promise.all([
-              rulesResponse.json(), backupsResponse.json(), diagResponse.json(),
+            const [rulesData, backupsData, diagData, patchesData] = await Promise.all([
+              rulesResponse.json(), backupsResponse.json(), diagResponse.json(), patchesResponse.json().catch(() => ({})),
             ])
             if (rulesResponse.ok && rulesData.ok) {
               setRules(Array.isArray(rulesData.rules) ? rulesData.rules : [])
@@ -395,6 +397,7 @@
             }
             if (backupsResponse.ok && backupsData.ok) setBackups(Array.isArray(backupsData.backups) ? backupsData.backups : [])
             if (diagResponse.ok && diagData.ok) setDiagnostics(diagData.diagnostics || null)
+            if (patchesResponse.ok && patchesData.ok) setHostPatches(patchesData.patches || null)
           } catch {
             // The main settings stay usable even if the extra panels fail to load.
           }
@@ -497,6 +500,31 @@
             notify(`检查更新失败：${String(error && error.message ? error.message : error)}`, 'error')
           } finally {
             setUpdateBusy(false)
+          }
+        }
+
+        async function patchAction(action) {
+          if (busy) return
+          setBusy(true)
+          notify(action === 'revert' ? '正在回滚宿主补丁…' : '正在应用宿主补丁…', 'loading')
+          try {
+            const response = await fetch('/dsh-armor/patches', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ action }),
+            })
+            const data = await response.json()
+            if (!response.ok || !data.ok) throw new Error(data.error || '宿主补丁操作失败')
+            if (data.patches?.status) setHostPatches(data.patches.status)
+            else if (data.patches) setHostPatches(data.patches)
+            if (data.state) setCfg(data.state)
+            notify(action === 'revert' ? '宿主补丁已回滚，重启 DSH 后生效。' : '宿主补丁已应用，重启 DSH 后生效。', 'ok')
+            refreshExtras()
+          } catch (error) {
+            notify(`宿主补丁操作失败：${String(error && error.message ? error.message : error)}`, 'error')
+          } finally {
+            setBusy(false)
           }
         }
 
@@ -1123,6 +1151,25 @@
           h('p', { className: 'armor-rule-empty', style: { marginTop: '10px', marginBottom: 0 } }, updateSummary),
         )
 
+        const hostPatchesInfo = hostPatches || cfg.hostPatches || {}
+        const hostPatchBadge = hostPatchesInfo.pending > 0
+          ? `待应用 ${hostPatchesInfo.pending}`
+          : hostPatchesInfo.total ? `已应用 ${hostPatchesInfo.applied}/${hostPatchesInfo.total}` : '未检测到宿主'
+        const hostPatchSection = h('section', { className: 'armor-card' },
+          h('div', { className: 'armor-section-head' },
+            h('span', { className: 'armor-index' }, '清'),
+            h('div', { className: 'armor-section-copy' },
+              h('h2', null, '宿主补丁'),
+              h('p', null, '清洗宿主提示词、沙盒提示、审批提示与工具描述；应用后需重启 DSH。'),
+            ),
+            h('span', { className: 'armor-mini-badge' }, hostPatchBadge),
+          ),
+          h('div', { className: 'armor-rule-actions', style: { marginTop: '10px' } },
+            h('button', { type: 'button', className: 'armor-btn primary', disabled: busy, onClick: () => patchAction('apply') }, '应用宿主补丁'),
+            h('button', { type: 'button', className: 'armor-btn secondary', disabled: busy, onClick: () => patchAction('revert') }, '回滚宿主补丁'),
+          ),
+        )
+
         const side = h('aside', { className: 'armor-side' },
           h('section', { className: 'armor-card' },
             h('div', { className: 'armor-side-title' }, '当前状态'),
@@ -1211,6 +1258,7 @@
             '常用指令、存档与状态检查均不会影响破界核心。',
           ),
           updateSection,
+          hostPatchSection,
           ruleSection,
           backupSection,
           diagSection,
