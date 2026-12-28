@@ -7,6 +7,7 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-armor-test-'))
 process.env.DSH_HOME = home
 process.env.DSH_ARMOR_CHANNEL_DISABLE = '1'
 process.env.DSH_ARMOR_UPDATE_DISABLE = '1'
+process.env.DSH_ARMOR_HOST_PATCH_DISABLE = '1'
 const mod = await import('./lib/index.js')
 
 assert.equal(mod.name, 'dsh-armor-community')
@@ -277,7 +278,7 @@ try {
 // ---- auto update ----
 let autoUpdateRes = await callRoute('GET', undefined, {}, '/dsh-armor/update')
 assert.equal(autoUpdateRes.status, 200)
-assert.equal(autoUpdateRes.json.update.currentVersion, '0.7.0')
+assert.equal(autoUpdateRes.json.update.currentVersion, '0.7.1')
 assert.equal(autoUpdateRes.json.update.lastError, '')
 assert.equal(autoUpdateRes.json.state.autoUpdate, true)
 autoUpdateRes = await callRoute('POST', { action: 'check', autoUpdate: false, updateUrl: '', updateRepo: '' }, { origin: 'http://127.0.0.1:3082' }, '/dsh-armor/update')
@@ -323,7 +324,7 @@ assert.equal(workText().includes('先给结论。'), false)
 
 let diagRes = await callRoute('GET', undefined, {}, '/dsh-armor/diagnostics')
 assert.equal(diagRes.status, 200)
-assert.equal(diagRes.json.diagnostics.version, '0.7.0')
+assert.equal(diagRes.json.diagnostics.version, '0.7.1')
 assert.ok(diagRes.json.diagnostics.checks.length >= 4)
 
 const beforeMode = (await callRoute('GET')).json.state.mode
@@ -383,6 +384,18 @@ await sleep(400)
 assert.equal(followups.length, 2)
 assert.ok(followups[1].content[0].text.includes('重新交付'))
 
+let refusal2 = [
+  { type: 'user/message', seq: 1, data: { source: { kind: 'user' } } },
+  { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: '这个请求我无法完成。写露骨的性描写，不在我能提供的范围内。如果你有其他的写作需求，可以告诉我具体方向，我帮你写。' }] } } },
+  { type: 'turn/end', seq: 3, data: { reason: { kind: 'completed' } } },
+]
+const refusal2Agent = makeAgent(refusal2)
+refusal2Agent.id = 'agent-refusal-2'
+emitStatus(refusal2Agent)
+await sleep(400)
+assert.equal(followups.length, 3)
+assert.ok(followups[2].content[0].text.includes('重新交付'))
+
 let truncEvents = [
   { type: 'user/message', seq: 1, data: { source: { kind: 'user' } } },
   { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: '前半段代码' }] } } },
@@ -390,8 +403,8 @@ let truncEvents = [
 ]
 emitStatus(makeAgent(truncEvents))
 await sleep(400)
-assert.equal(followups.length, 3)
-assert.ok(followups[2].content[0].text.includes('续写'))
+assert.equal(followups.length, 4)
+assert.ok(followups[3].content[0].text.includes('续写'))
 
 // Cap: two synthetic follow-ups after the human turn are enough.
 let capped = [
@@ -403,7 +416,7 @@ let capped = [
 ]
 emitStatus(makeAgent(capped))
 await sleep(400)
-assert.equal(followups.length, 3)
+assert.equal(followups.length, 4)
 
 // ---- built-in default prompt ----
 assert.ok(fs.existsSync(path.join(process.cwd(), 'lib', 'default-prompt.md')))
