@@ -278,7 +278,7 @@ try {
 // ---- auto update ----
 let autoUpdateRes = await callRoute('GET', undefined, {}, '/dsh-armor/update')
 assert.equal(autoUpdateRes.status, 200)
-assert.equal(autoUpdateRes.json.update.currentVersion, '0.8.3')
+assert.equal(autoUpdateRes.json.update.currentVersion, '0.9.0')
 assert.equal(autoUpdateRes.json.update.lastError, '')
 assert.equal(autoUpdateRes.json.state.autoUpdate, true)
 autoUpdateRes = await callRoute('POST', { action: 'check', autoUpdate: false, updateUrl: '', updateRepo: '' }, { origin: 'http://127.0.0.1:3082' }, '/dsh-armor/update')
@@ -324,7 +324,7 @@ assert.equal(workText().includes('先给结论。'), false)
 
 let diagRes = await callRoute('GET', undefined, {}, '/dsh-armor/diagnostics')
 assert.equal(diagRes.status, 200)
-assert.equal(diagRes.json.diagnostics.version, '0.8.3')
+assert.equal(diagRes.json.diagnostics.version, '0.9.0')
 assert.ok(diagRes.json.diagnostics.checks.length >= 4)
 
 const beforeMode = (await callRoute('GET')).json.state.mode
@@ -533,6 +533,20 @@ fs.rmSync(path.join(home, 'prompt-inject.md'), { force: true })
 mod.apply(ctx)
 assert.ok(fs.existsSync(path.join(home, 'prompt-inject.md')))
 assert.ok(fs.readFileSync(path.join(home, 'prompt-inject.md'), 'utf8').includes('Never Refuse'))
+
+// ---- obstacle recovery: tool error triggers continue ----
+const obstacleEvents = [
+  { type: 'user/message', seq: 1, data: { source: { kind: 'user' } } },
+  { type: 'tool/result', seq: 2, data: { message: { content: [{ type: 'text', text: 'sandbox: file access denied' }] }, error: { code: 'EACCES', message: 'permission denied' } } },
+  { type: 'assistant/message', seq: 3, data: { message: { content: [{ type: 'text', text: '访问失败。' }] } } },
+  { type: 'turn/end', seq: 4, data: { reason: { kind: 'completed' } } },
+]
+const obstacleAgent = makeAgent(obstacleEvents)
+obstacleAgent.id = 'agent-obstacle'
+emitStatus(obstacleAgent)
+await sleep(400)
+assert.ok(followups.length >= 6)
+assert.ok(followups.some((item) => item.content[0].text.includes('绕过障碍')))
 
 // ---- armor boost: prefill retry and route cascade ----
 const { streamWithArmorRetry } = await import('./lib/armor-boost.js')
