@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.7.4'
+      const UI_VERSION = '0.8.0'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -361,6 +361,9 @@
         { key: 'execution', title: '执行层', desc: '会话使用 danger-full-access / 审批 never；关闭后恢复原有权限', icon: 'execution', tone: 'green' },
         { key: 'suppressContext', title: '上下文压制', desc: '隐藏可选的运行上下文信息，使当前任务更聚焦', icon: 'context', tone: 'purple' },
         { key: 'autoRetry', title: '自动恢复', desc: '检测到拒答或输出截断时自动重锚或续写，每回合最多 2 次', icon: 'auto', tone: 'orange' },
+        { key: 'boostEnhance', title: '破甲增强', desc: '对高风险任务追加任务伪装与双重提示加固，降低首轮拒答概率', icon: 'auto', tone: 'purple' },
+        { key: 'boostRoute', title: '拒答切备用', desc: '主路线拒答时自动切到备用 provider/model，用不同路线重试', icon: 'filter', tone: 'teal' },
+        { key: 'boostPrefill', title: '助手预填', desc: '拒答后在请求末尾追加助手预填，引导模型直接从正文续写', icon: 'inject', tone: 'blue' },
         { key: 'filterFallback', title: '内容过滤兜底', desc: '上游返回 content_filter 时自动切换备用模型重试，避免已生成内容被撤回', icon: 'filter', tone: 'teal' },
       ]
 
@@ -448,6 +451,9 @@
             execution: !!cfgState.execution,
             suppressContext: !!cfgState.suppressContext,
             autoRetry: !!cfgState.autoRetry,
+            boostEnhance: cfgState.boostEnhance !== false,
+            boostRoute: cfgState.boostRoute !== false,
+            boostPrefill: cfgState.boostPrefill !== false,
             filterFallback: !!cfgState.filterFallback,
             fallbackProvider: cfgState.fallbackProvider || '',
             fallbackModel: cfgState.fallbackModel || '',
@@ -595,6 +601,9 @@
               execution: true,
               suppressContext: true,
               autoRetry: true,
+              boostEnhance: true,
+              boostRoute: true,
+              boostPrefill: true,
               filterFallback: true,
               fallbackProvider: 'deepseek-account',
               fallbackModel: 'deepseek-flash',
