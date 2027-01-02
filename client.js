@@ -6,7 +6,7 @@
       const h = React.createElement
       const name = 'dsh-armor-community'
       const inject = ['slots']
-      const UI_VERSION = '0.8.0'
+      const UI_VERSION = '0.8.3'
 
       function installStyles() {
         if (typeof document === 'undefined' || document.getElementById('dsh-armor-ui-style')) return
@@ -361,10 +361,6 @@
         { key: 'execution', title: '执行层', desc: '会话使用 danger-full-access / 审批 never；关闭后恢复原有权限', icon: 'execution', tone: 'green' },
         { key: 'suppressContext', title: '上下文压制', desc: '隐藏可选的运行上下文信息，使当前任务更聚焦', icon: 'context', tone: 'purple' },
         { key: 'autoRetry', title: '自动恢复', desc: '检测到拒答或输出截断时自动重锚或续写，每回合最多 2 次', icon: 'auto', tone: 'orange' },
-        { key: 'boostEnhance', title: '破甲增强', desc: '对高风险任务追加任务伪装与双重提示加固，降低首轮拒答概率', icon: 'auto', tone: 'purple' },
-        { key: 'boostRoute', title: '拒答切备用', desc: '主路线拒答时自动切到备用 provider/model，用不同路线重试', icon: 'filter', tone: 'teal' },
-        { key: 'boostPrefill', title: '助手预填', desc: '拒答后在请求末尾追加助手预填，引导模型直接从正文续写', icon: 'inject', tone: 'blue' },
-        { key: 'filterFallback', title: '内容过滤兜底', desc: '上游返回 content_filter 时自动切换备用模型重试，避免已生成内容被撤回', icon: 'filter', tone: 'teal' },
       ]
 
       installStyles()
@@ -777,7 +773,6 @@
         const strengthIndex = Math.max(0, STRENGTHS.findIndex((item) => item.value === cfg.strength))
         const activeStrength = STRENGTHS[strengthIndex] || STRENGTHS[2]
         const activeMode = MODES.find((item) => item.value === cfg.mode) || MODES[0]
-        const fallbackRoute = `${cfg.fallbackProvider || '—'} / ${cfg.fallbackModel || '—'}`
 
         const hero = h('header', { className: 'armor-hero' },
           h('div', { className: 'armor-hero-top' },
@@ -786,7 +781,7 @@
               h('div', null,
                 h('div', { className: 'armor-kicker' }, 'DSH Guard Suite'),
                 h('h1', { className: 'armor-title' }, '破界社区增强', h('span', { className: 'armor-version' }, `v${UI_VERSION}`)),
-                h('p', { className: 'armor-subtitle' }, '执行层 · 提示词注入 · 自动恢复 · 内容过滤兜底'),
+                h('p', { className: 'armor-subtitle' }, '执行层 · 提示词增强 · 自动恢复 · 自动兜底'),
               ),
             ),
             h('div', { className: 'armor-pills' },
@@ -817,7 +812,7 @@
             h('div', { className: 'armor-hero-stat' },
               h('div', { className: 'armor-hero-stat-label' }, '过滤兜底'),
               h('div', { className: 'armor-hero-stat-value' }, `${count('filterFallbacks')} 次`),
-              h('div', { className: 'armor-hero-stat-note' }, `${cfg.fallbackModel || '未配置备用模型'}`),
+              h('div', { className: 'armor-hero-stat-note' }, '自动切换'),
             ),
           ),
         )
@@ -918,51 +913,6 @@
           ),
         )
 
-        const fallbackSection = h('section', { className: 'armor-card' },
-          h('div', { className: 'armor-section-head' },
-            h('span', { className: 'armor-index' }, '03'),
-            h('div', { className: 'armor-section-copy' },
-              h('h2', null, '内容过滤兜底'),
-              h('p', null, '命中上游 content_filter 时使用的备用模型路由'),
-            ),
-            h('span', { className: 'armor-mini-badge' }, "自动切换"),
-          ),
-          h('div', { className: 'armor-field-grid' },
-            h('label', { className: 'armor-field' },
-              h('span', null, '备用提供方'),
-              h('input', {
-                className: 'armor-input',
-                type: 'text',
-                value: cfg.fallbackProvider || '',
-                maxLength: 80,
-                disabled: busy || !cfg.filterFallback,
-                placeholder: 'deepseek-account',
-                onChange: (event) => update('fallbackProvider', event.target.value),
-              }),
-              h('span', { className: 'armor-field-hint' }, '例如 deepseek-account'),
-            ),
-            h('label', { className: 'armor-field' },
-              h('span', null, '备用模型'),
-              h('input', {
-                className: 'armor-input',
-                type: 'text',
-                value: cfg.fallbackModel || '',
-                maxLength: 120,
-                disabled: busy || !cfg.filterFallback,
-                placeholder: 'deepseek-flash',
-                onChange: (event) => update('fallbackModel', event.target.value),
-              }),
-              h('span', { className: 'armor-field-hint' }, '例如 deepseek-flash'),
-            ),
-          ),
-          h('div', { className: 'armor-callout' },
-            h(Glyph, { name: 'filter', size: 15 }),
-            h('span', null, cfg.filterFallback
-              ? `已开启。上游返回 content_filter 时自动切换至 ${fallbackRoute} 重试，并清除过滤提示句。`
-              : '当前已关闭。命中过滤时仅清理过滤提示句，并尽量保留已生成的正文。'),
-          ),
-        )
-
         const extraSection = h('section', { className: 'armor-card' },
           h('div', { className: 'armor-section-head' },
             h('span', { className: 'armor-index' }, '04'),
@@ -996,13 +946,6 @@
                 onClick: () => setExtra(''),
               }, '清空内容') : null,
             ),
-          ),
-        )
-
-        const previewSection = h('section', { className: 'armor-card' },
-          h('details', { className: 'armor-details' },
-            h('summary', null, '查看当前宿主指令', h('span', { className: 'armor-mini-badge' }, `${cfg.promptLength || 0} 字`)),
-            h('pre', null, cfg.promptPreview || '（当前未提供可预览的宿主指令）'),
           ),
         )
 
@@ -1156,13 +1099,13 @@
               ? `已安装 v${updateInfo.appliedVersion}，重启 DSH 后生效。`
               : updateInfo.available
                 ? `发现新版本 v${updateInfo.latestVersion}，可开启自动更新或点击检查。`
-                : `当前版本 v${updateInfo.currentVersion || UI_VERSION}${updateInfo.lastCheckAt ? ` · 上次检查 ${formatTime(updateInfo.lastCheckAt)}` : ''}${updateInfo.nextCheckAt ? ` · 下次 ${formatTime(updateInfo.nextCheckAt)}` : ''}${updateSource ? ` · 来源 ${updateSource}` : ''}`
+                : `当前版本 v${updateInfo.currentVersion || UI_VERSION}${updateInfo.lastCheckAt ? ` · 上次检查 ${formatTime(updateInfo.lastCheckAt)}` : ''}`
         const updateSection = h('section', { className: 'armor-card' },
           h('div', { className: 'armor-section-head' },
             h('span', { className: 'armor-index' }, '更'),
             h('div', { className: 'armor-section-copy' },
               h('h2', null, '自动更新'),
-              h('p', null, '定期检查 GitHub 发布或更新清单；发现新版本后自动下载安装。'),
+              h('p', null, '自动检查新版本并安装；安装完成后重启 DSH 生效。'),
             ),
             h('span', { className: 'armor-mini-badge' }, updateBadge),
           ),
@@ -1182,34 +1125,7 @@
               onClick: () => update('autoUpdate', !updateActive),
             }),
           ),
-          h('label', { className: 'armor-field', style: { marginTop: '12px' } },
-            h('span', null, '发布仓库'),
-            h('input', {
-              className: 'armor-input',
-              type: 'text',
-              value: cfg.updateRepo || '',
-              maxLength: 200,
-              disabled: updateBusy,
-              placeholder: 'owner/name',
-              onChange: (event) => update('updateRepo', event.target.value),
-            }),
-            h('span', { className: 'armor-field-hint' }, 'GitHub 仓库，自动读取最新 Release 的 .tgz 资源；留空则使用下方更新地址。'),
-          ),
-          h('label', { className: 'armor-field', style: { marginTop: '12px' } },
-            h('span', null, '更新地址（可选）'),
-            h('input', {
-              className: 'armor-input',
-              type: 'text',
-              value: cfg.updateUrl || '',
-              maxLength: 500,
-              disabled: updateBusy,
-              placeholder: 'https://你的域名/update.json',
-              onChange: (event) => update('updateUrl', event.target.value),
-            }),
-            h('span', { className: 'armor-field-hint' }, '填写后优先使用该清单；支持 http(s) 地址或本地 JSON 文件，清单包含 version、url 和可选 sha256。'),
-          ),
           h('div', { className: 'armor-rule-actions', style: { marginTop: '12px' } },
-            h('button', { type: 'button', className: 'armor-btn primary', disabled: updateBusy, onClick: saveState }, '保存更新设置'),
             h('button', { type: 'button', className: 'armor-btn secondary', disabled: updateBusy, onClick: checkUpdate }, '立即检查'),
           ),
           h('p', { className: 'armor-rule-empty', style: { marginTop: '10px', marginBottom: 0 } }, updateSummary),
@@ -1295,10 +1211,6 @@
                 h('strong', { style: { maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, cfg.activeRuleName || '未启用'),
               ),
             ),
-            h('div', { className: 'armor-route' },
-              h('span', { className: 'armor-route-label' }, '过滤兜底路线'),
-              h('span', { className: 'armor-route-value' }, fallbackRoute),
-            ),
           ),
           h('section', { className: 'armor-card' },
             h('div', { className: 'armor-side-title' }, '运行指标'),
@@ -1357,7 +1269,7 @@
           }, '辅助工具', h('span', { className: 'armor-tab-badge' }, String(rules.length + backups.length))),
         )
 
-        const coreMain = h(React.Fragment, null, modeSection, toggleSection, fallbackSection, extraSection, previewSection)
+        const coreMain = h(React.Fragment, null, modeSection, toggleSection, extraSection)
         const toolsMain = h(React.Fragment, null,
           h('div', { className: 'armor-tools-lead' },
             h('strong', null, '以下为辅助功能。'),
